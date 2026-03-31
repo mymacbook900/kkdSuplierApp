@@ -31,6 +31,7 @@ const HomeScreen = ({ navigation }) => {
   const { totalItems } = useSelector(selectCartSummary);
   const [search, setSearch] = useState('');
   const [activeSlide, setActiveSlide] = useState(0);
+  const [sliderViewportWidth, setSliderViewportWidth] = useState(screenWidth);
 
   const heroSlides = useMemo(
     () => [
@@ -53,10 +54,15 @@ const HomeScreen = ({ navigation }) => {
   );
 
   const greetingName = (user?.name || 'Partner').split(' ')[0];
-  const sliderSidePadding = 14;
+  const sliderPageWidth = Math.round(sliderViewportWidth || screenWidth);
+  const sliderCardWidth = Math.max(sliderPageWidth - 80, 264);
   const sliderGap = 10;
-  const sliderCardWidth = Math.max(screenWidth - sliderSidePadding * 2, 280);
   const sliderSnapInterval = sliderCardWidth + sliderGap;
+  const sliderSideInset = Math.max((sliderPageWidth - sliderCardWidth) / 2, 0);
+
+  useEffect(() => {
+    setSliderViewportWidth(screenWidth);
+  }, [screenWidth]);
 
   const clearAutoSlide = useCallback(() => {
     if (autoSlideRef.current) {
@@ -255,30 +261,43 @@ const HomeScreen = ({ navigation }) => {
                 </View>
               </View>
 
-              <FlatList
-                ref={sliderRef}
-                data={heroSlides}
-                keyExtractor={(item) => item.id}
-                renderItem={renderHeroSlide}
-                ItemSeparatorComponent={() => <View style={{ width: sliderGap }} />}
-                horizontal
-                pagingEnabled
-                bounces={false}
-                showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={handleSlideChange}
-                onScrollBeginDrag={clearAutoSlide}
-                onScrollEndDrag={startAutoSlide}
-                decelerationRate="fast"
-                snapToAlignment="start"
-                snapToInterval={sliderSnapInterval}
-                disableIntervalMomentum
-                contentContainerStyle={styles.heroSliderContent}
-                getItemLayout={(_, index) => ({
-                  length: sliderSnapInterval,
-                  offset: sliderSnapInterval * index,
-                  index,
-                })}
-              />
+              <View
+                style={styles.heroSliderViewport}
+                onLayout={({ nativeEvent }) => {
+                  const measuredWidth = nativeEvent.layout.width;
+                  if (Math.abs(measuredWidth - sliderViewportWidth) > 1) {
+                    setSliderViewportWidth(measuredWidth);
+                  }
+                }}
+              >
+                <FlatList
+                  ref={sliderRef}
+                  data={heroSlides}
+                  keyExtractor={(item) => item.id}
+                  renderItem={renderHeroSlide}
+                  style={styles.heroSlider}
+                  ItemSeparatorComponent={() => <View style={{ width: sliderGap }} />}
+                  horizontal
+                  bounces={false}
+                  showsHorizontalScrollIndicator={false}
+                  onMomentumScrollEnd={handleSlideChange}
+                  onScrollBeginDrag={clearAutoSlide}
+                  onScrollEndDrag={startAutoSlide}
+                  decelerationRate="fast"
+                  snapToAlignment="start"
+                  snapToInterval={sliderSnapInterval}
+                  disableIntervalMomentum
+                  contentContainerStyle={[
+                    styles.heroSliderContent,
+                    { paddingHorizontal: sliderSideInset },
+                  ]}
+                  getItemLayout={(_, index) => ({
+                    length: sliderSnapInterval,
+                    offset: sliderSnapInterval * index,
+                    index,
+                  })}
+                />
+              </View>
 
               <View style={styles.paginationWrap}>
                 {heroSlides.map((slide, index) => {
@@ -421,8 +440,14 @@ const styles = StyleSheet.create({
     shadowRadius: 13,
     elevation: 9,
   },
+  heroSlider: {
+    width: '100%',
+  },
+  heroSliderViewport: {
+    width: '100%',
+  },
   heroSliderContent: {
-    paddingHorizontal: 14,
+    alignItems: 'center',
   },
   heroImage: {
     width: '100%',

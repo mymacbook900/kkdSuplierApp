@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 import { 
   IndianRupee, 
@@ -15,17 +16,15 @@ import {
   CheckCheck,
   LifeBuoy,
   UsersRound,
-  UserRound,
   CalendarCheck,
   MessageCircleMore,
-  FileText,
   Briefcase
 } from 'lucide-react-native';
 
 import Card from '../../components/common/Card';
 import colors from '../../constants/colors';
-import fonts from '../../constants/fonts';
 import { summaryData } from '../../data/dummyData';
+import { ComplaintAssistantModal, useComplaintFlowController } from '../../features/complaints';
 
 const QUICK_ACTIONS = [
   { id: 'qa-1', label: 'Visit', icon: MapPin, color: '#2BA992' },
@@ -39,6 +38,7 @@ const QUICK_ACTIONS = [
   { id: 'qa-9', label: 'Team', icon: UsersRound, color: '#7E5CBD' },
 ];
 
+
 const formatToday = () => {
   const now = new Date();
   return now.toLocaleDateString('en-IN', {
@@ -48,23 +48,30 @@ const formatToday = () => {
   });
 };
 
-const AnalyticsCard = ({ title, value, icon: IconComponent, color }) => (
-  <Card style={styles.analyticsCard}>
-    <View style={[styles.analyticsIconContainer, { backgroundColor: `${color}1A` }]}>
-      <IconComponent size={24} color={color} />
-    </View>
-    <View style={styles.analyticsCardContent}>
-      <Text
-        style={styles.analyticsCardValue}
-        numberOfLines={1}
-        adjustsFontSizeToFit={true}
-        minimumFontScale={0.75}
-      >
-        {value}
-      </Text>
-      <Text style={styles.analyticsCardTitle}>{title}</Text>
-    </View>
-  </Card>
+const AnalyticsCard = ({ title, value, icon: IconComponent, color, onPress }) => (
+  <TouchableOpacity 
+    style={{ width: '48%' }} 
+    onPress={onPress} 
+    activeOpacity={0.7}
+    disabled={!onPress}
+  >
+    <Card style={styles.analyticsCard}>
+      <View style={[styles.analyticsIconContainer, { backgroundColor: `${color}1A` }]}>
+        <IconComponent size={24} color={color} />
+      </View>
+      <View style={styles.analyticsCardContent}>
+        <Text
+          style={styles.analyticsCardValue}
+          numberOfLines={1}
+          adjustsFontSizeToFit={true}
+          minimumFontScale={0.75}
+        >
+          {value}
+        </Text>
+        <Text style={styles.analyticsCardTitle}>{title}</Text>
+      </View>
+    </Card>
+  </TouchableOpacity>
 );
 
 const SALES_SERIES = [62, 78, 54, 91, 73, 85, 67];
@@ -99,8 +106,10 @@ const AnimatedBar = ({ value, label, delay }) => {
 };
 
 const DashboardScreen = () => {
+  const navigation = useNavigation();
   const { items: orders } = useSelector((state) => state.orders);
   const notifications = useSelector((state) => state.notifications.items);
+  const complaintFlow = useComplaintFlowController();
 
   const latestNotice = [...notifications].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -108,139 +117,173 @@ const DashboardScreen = () => {
   const todayLabel = formatToday();
   const weeklySales = useMemo(() => SALES_SERIES, []);
 
+  const handleQuickActionPress = (action) => {
+    switch (action.id) {
+      case 'qa-1': navigation.navigate('Visit'); break;
+      case 'qa-2': navigation.navigate('OrderAction'); break;
+      case 'qa-3': complaintFlow.openFlow(); break;
+      case 'qa-4': navigation.navigate('Commitment'); break;
+      case 'qa-5': navigation.navigate('Support'); break;
+      case 'qa-6': navigation.navigate('Meetings'); break;
+      case 'qa-7': navigation.navigate('Attendance'); break;
+      case 'qa-8': navigation.navigate('DailyReport'); break;
+      case 'qa-9': navigation.navigate('Team'); break;
+      default: break;
+    }
+  };
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.heroCard}>
-        <View style={styles.heroGlowA} />
-        <View style={styles.heroGlowB} />
-        <View style={styles.heroHeaderRow}>
-          <View>
-            <Text style={styles.heroEyebrow}>Executive Dashboard</Text>
-            <Text style={styles.screenTitle}>Dashboard</Text>
-            <Text style={styles.heroDate}>{todayLabel}</Text>
+    <View style={styles.screenRoot}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.heroCard}>
+          <View style={styles.heroGlowA} />
+          <View style={styles.heroGlowB} />
+          <View style={styles.heroHeaderRow}>
+            <View>
+              <Text style={styles.heroEyebrow}>Executive Dashboard</Text>
+              <Text style={styles.screenTitle}>Dashboard</Text>
+              <Text style={styles.heroDate}>{todayLabel}</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <Text style={styles.sectionTitle}>Quick Access</Text>
+        <Text style={styles.sectionTitle}>Quick Access</Text>
 
-      <View style={styles.quickActionGrid}>
-        {QUICK_ACTIONS.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <TouchableOpacity key={item.id} style={styles.quickActionCard} activeOpacity={0.85}>
-              <View style={[styles.quickActionTopLine, { backgroundColor: item.color }]} />
-              <View style={[styles.quickActionIconWrap, { backgroundColor: `${item.color}20` }]}>
-                <IconComponent size={18} color={item.color} />
-              </View>
-              <Text style={styles.quickActionLabel}>{item.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <Text style={styles.sectionTitle}>Admin Board</Text>
-      <View style={styles.noticeBoardFrame}>
-        <View style={styles.noticeBoardInner}>
-          <View style={styles.chalkDustLayer} />
-          <Text style={styles.noticeBoardTitle}>Admin Notice Board</Text>
-          <Text style={styles.noticeBoardText}>
-            {latestNotice?.message || 'No notice available right now.'}
-          </Text>
+        <View style={styles.quickActionGrid}>
+          {QUICK_ACTIONS.map((item) => {
+            const IconComponent = item.icon;
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.quickActionCard}
+                activeOpacity={0.85}
+                onPress={() => handleQuickActionPress(item)}
+              >
+                <View style={[styles.quickActionTopLine, { backgroundColor: item.color }]} />
+                <View style={[styles.quickActionIconWrap, { backgroundColor: `${item.color}20` }]}> 
+                  <IconComponent size={18} color={item.color} />
+                </View>
+                <Text style={styles.quickActionLabel}>{item.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </View>
 
-      <Text style={styles.sectionTitle}>Performance</Text>
-      <View style={styles.overviewContainer}>
-        <AnalyticsCard
-          title="Total Revenue"
-          value={summaryData.totalRevenue.replace('₹ ', 'Rs.').replace('₹', 'Rs.')}
-          icon={IndianRupee}
-          color={colors.orange}
-        />
-        <AnalyticsCard
-          title="Total Orders"
-          value={summaryData.totalOrders.toString()}
-          icon={Box}
-          color={colors.accent}
-        />
-        <AnalyticsCard
-          title="Active Customers"
-          value={summaryData.activeCustomers.toString()}
-          icon={Users}
-          color="#1976D2"
-        />
-        <AnalyticsCard
-          title="In Stock"
-          value={summaryData.productsInStock.toString()}
-          icon={TrendingUp}
-          color={colors.success}
-        />
-      </View>
-
-      <Card style={styles.chartCard}>
-        <Text style={styles.chartTitle}>Sales Summary</Text>
-        <View style={styles.chartMetaRow}>
-          <View style={styles.chartMetaBox}>
-            <Text style={styles.chartMetaLabel}>Peak Day</Text>
-            <Text style={styles.chartMetaValue}>Thu</Text>
-          </View>
-          <View style={styles.chartMetaDivider} />
-          <View style={styles.chartMetaBox}>
-            <Text style={styles.chartMetaLabel}>Avg. Score</Text>
-            <Text style={styles.chartMetaValue}>
-              {Math.round(weeklySales.reduce((sum, item) => sum + item, 0) / weeklySales.length)}
+        <Text style={styles.sectionTitle}>Admin Board</Text>
+        <View style={styles.noticeBoardFrame}>
+          <View style={styles.noticeBoardInner}>
+            <View style={styles.chalkDustLayer} />
+            <Text style={styles.noticeBoardTitle}>Admin Notice Board</Text>
+            <Text style={styles.noticeBoardText}>
+              {latestNotice?.message || 'No notice available right now.'}
             </Text>
           </View>
-          <View style={styles.chartMetaDivider} />
-          <View style={styles.chartMetaBox}>
-            <Text style={styles.chartMetaLabel}>Trend</Text>
-            <View style={styles.chartTrendRow}>
-              <BarChart2 size={14} color={colors.success} />
-              <Text style={styles.chartTrendText}>+12%</Text>
+        </View>
+
+        <Text style={styles.sectionTitle}>Performance</Text>
+        <View style={styles.overviewContainer}>
+          <AnalyticsCard
+            title="Total Revenue"
+            value={summaryData.totalRevenue.replace('₹ ', 'Rs.').replace('₹', 'Rs.')}
+            icon={IndianRupee}
+            color={colors.orange}
+            onPress={() => {}}
+          />
+          <AnalyticsCard
+            title="Total Orders"
+            value={summaryData.totalOrders.toString()}
+            icon={Box}
+            color={colors.accent}
+            onPress={() => navigation.navigate('Orders')}
+          />
+          <AnalyticsCard
+            title="Active Customers"
+            value={summaryData.activeCustomers.toString()}
+            icon={Users}
+            color="#1976D2"
+            onPress={() => {}}
+          />
+          <AnalyticsCard
+            title="In Stock"
+            value={summaryData.productsInStock.toString()}
+            icon={TrendingUp}
+            color={colors.success}
+            onPress={() => navigation.navigate('Home')}
+          />
+        </View>
+
+        <Card style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Sales Summary</Text>
+          <View style={styles.chartMetaRow}>
+            <View style={styles.chartMetaBox}>
+              <Text style={styles.chartMetaLabel}>Peak Day</Text>
+              <Text style={styles.chartMetaValue}>Thu</Text>
+            </View>
+            <View style={styles.chartMetaDivider} />
+            <View style={styles.chartMetaBox}>
+              <Text style={styles.chartMetaLabel}>Avg. Score</Text>
+              <Text style={styles.chartMetaValue}>
+                {Math.round(weeklySales.reduce((sum, item) => sum + item, 0) / weeklySales.length)}
+              </Text>
+            </View>
+            <View style={styles.chartMetaDivider} />
+            <View style={styles.chartMetaBox}>
+              <Text style={styles.chartMetaLabel}>Trend</Text>
+              <View style={styles.chartTrendRow}>
+                <BarChart2 size={14} color={colors.success} />
+                <Text style={styles.chartTrendText}>+12%</Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        <View style={styles.barChartWrap}>
-          {weeklySales.map((value, index) => (
-            <AnimatedBar
-              key={SALES_LABELS[index]}
-              value={value}
-              label={SALES_LABELS[index]}
-              delay={index * 80}
-            />
-          ))}
-        </View>
-      </Card>
-      
-      <Card style={styles.chartCard}>
-        <Text style={styles.chartTitle}>Recent Orders</Text>
-        {orders.slice(0, 3).map((order) => {
-          const statusIcon = order.status === 'Delivered' ? CheckCircle : Clock;
-          const statusColor = order.status === 'Delivered' ? colors.success : colors.accent;
-          return (
-            <View key={order.id} style={styles.activityItem}>
-              <View style={[styles.orderStatusDot, { backgroundColor: `${statusColor}22` }]}>
-                {statusIcon === CheckCircle ? (
-                  <CheckCircle size={15} color={statusColor} />
-                ) : (
-                  <Clock size={15} color={statusColor} />
-                )}
-              </View>
-              <View style={styles.activityTextBlock}>
-                <Text style={styles.activityText}>{order.id}</Text>
-                <Text style={styles.activitySubText}>{order.customerName} - ₹{order.total}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </Card>
-    </ScrollView>
+          <View style={styles.barChartWrap}>
+            {weeklySales.map((value, index) => (
+              <AnimatedBar
+                key={SALES_LABELS[index]}
+                value={value}
+                label={SALES_LABELS[index]}
+                delay={index * 80}
+              />
+            ))}
+          </View>
+        </Card>
+
+        <Card style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Recent Orders</Text>
+          {orders.slice(0, 3).map((order) => {
+            const statusIcon = order.status === 'Delivered' ? CheckCircle : Clock;
+            const statusColor = order.status === 'Delivered' ? colors.success : colors.accent;
+            return (
+              <TouchableOpacity 
+                key={order.id} 
+                style={styles.activityItem}
+                onPress={() => navigation.navigate('Orders', { screen: 'OrderDetails', params: { orderId: order.id } })}
+              >
+                <View style={[styles.orderStatusDot, { backgroundColor: `${statusColor}22` }]}> 
+                  {statusIcon === CheckCircle ? (
+                    <CheckCircle size={15} color={statusColor} />
+                  ) : (
+                    <Clock size={15} color={statusColor} />
+                  )}
+                </View>
+                <View style={styles.activityTextBlock}>
+                  <Text style={styles.activityText}>{order.id}</Text>
+                  <Text style={styles.activitySubText}>{order.customerName} - ₹{order.total}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </Card>
+      </ScrollView>
+
+      <ComplaintAssistantModal controller={complaintFlow} />
+    </View>
   );
 };
-
 const styles = StyleSheet.create({
+  screenRoot: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: '#EDF5EF',
@@ -420,7 +463,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   analyticsCard: {
-    width: '48%',
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
@@ -566,6 +609,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: colors.textSecondary,
+  },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F8F4',
+  },
+  orderStatusDot: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   activityTextBlock: {
     marginLeft: 10,

@@ -1,11 +1,11 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Home, LayoutGrid, ShoppingBag, Users, User as UserIcon } from 'lucide-react-native';
+import { Home, LayoutGrid, ShoppingBag, MessageSquare, User as UserIcon } from 'lucide-react-native';
 
 import HomeStackNavigator from './HomeStackNavigator';
 import OrdersStackNavigator from './OrdersStackNavigator';
-import DashboardScreen from '../screens/main/DashboardScreen';
-import CustomersScreen from '../screens/main/CustomersScreen';
+import ChatStackNavigator from './ChatStackNavigator';
+import DashboardStackNavigator from './DashboardStackNavigator';
 import ProfileStackNavigator from './ProfileStackNavigator';
 import colors from '../constants/colors';
 
@@ -15,7 +15,7 @@ const TAB_ICON_MAP = {
   Home,
   Dashboard: LayoutGrid,
   Orders: ShoppingBag,
-  Customers: Users,
+  Chat: MessageSquare,
   Profile: UserIcon,
 };
 
@@ -51,9 +51,9 @@ const MainTabNavigator = () => {
   return (
     <Tab.Navigator screenOptions={tabScreenOptions}>
       <Tab.Screen name="Home" component={HomeStackNavigator} />
-      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="Dashboard" component={DashboardStackNavigator} />
       <Tab.Screen name="Orders" component={OrdersStackNavigator} />
-      <Tab.Screen name="Customers" component={CustomersScreen} />
+      <Tab.Screen name="Chat" component={ChatStackNavigator} />
       <Tab.Screen name="Profile" component={ProfileStackNavigator} />
     </Tab.Navigator>
   );

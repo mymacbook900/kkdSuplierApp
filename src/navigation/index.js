@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 
@@ -10,13 +10,25 @@ import SplashScreen from '../screens/SplashScreen';
 
 const AppNavigator = () => {
   const dispatch = useDispatch();
-  const { token, isLoading } = useSelector((state) => state.auth);
+  const { token } = useSelector((state) => state.auth);
+  const [isSplashDelayDone, setIsSplashDelayDone] = useState(false);
+  const [hasCheckedInitialAuth, setHasCheckedInitialAuth] = useState(false);
 
   useEffect(() => {
-    dispatch(checkAuthStatus());
+    const splashTimer = setTimeout(() => {
+      setIsSplashDelayDone(true);
+    }, 2500);
+
+    dispatch(checkAuthStatus()).finally(() => {
+      setHasCheckedInitialAuth(true);
+    });
+
+    return () => {
+      clearTimeout(splashTimer);
+    };
   }, [dispatch]);
 
-  if (isLoading) {
+  if (!isSplashDelayDone || !hasCheckedInitialAuth) {
     return <SplashScreen />;
   }
 
